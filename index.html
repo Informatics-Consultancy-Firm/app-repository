@@ -97,6 +97,21 @@ main{max-width:var(--appw);min-height:100vh;margin:0 auto;background:var(--bg);p
 .grp::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--c),transparent)}
 .sech+.grp{margin-top:4px}
 .bnav{max-height:calc(100vh - 110px);overflow-y:auto}
+
+/* views: phone, tablet and computer (same switch as the Staff Roles app) */
+body.v-tablet{--appw:900px}
+body.v-desktop{--appw:1240px}
+body.v-tablet main,body.v-desktop main{padding-left:24px;padding-right:24px}
+body.v-tablet .grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 10px}
+body.v-desktop .grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:24px 10px}
+body.v-tablet .tile,body.v-desktop .tile{width:84px}
+body.v-tablet .lbl,body.v-desktop .lbl{font-size:13px}
+body.v-tablet .sec,body.v-desktop .sec{padding:18px 16px 20px}
+.msec{font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--dhis3);margin:6px 4px 6px}
+.views{display:flex;gap:6px;background:#eef2f6;border-radius:12px;padding:5px;margin-bottom:6px}
+.bnav .views .vw{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px;border-radius:10px;font-size:12px;font-weight:700;color:var(--dhis3)}
+.bnav .views .vw:hover{background:#e3eef9}
+.bnav .views .vw.on{background:var(--dhis2);color:#fff}
 </style>
 </head>
 <body>
@@ -423,16 +438,31 @@ function render(){
   $('shelf').querySelectorAll('[data-open]').forEach(a=>a.onclick=e=>{e.preventDefault();openApp(+a.dataset.open)});
 }
 /* menu at the top right: jump to a section */
-$('bnav').innerHTML=`<button data-go="top"><span class="mn" style="--c:#2c6693">${ic('symbols/ui-menu_grid')}</span><span>All apps</span></button>`+
+$('bnav').innerHTML=`<div class="msec">View</div><div class="views">
+  <button class="vw" data-view="auto"><svg class="u" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Auto</button>
+  <button class="vw" data-view="phone"><svg class="u" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>Phone</button>
+  <button class="vw" data-view="tablet"><svg class="u" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M11 18h2"/></svg>Tablet</button>
+  <button class="vw" data-view="desktop"><svg class="u" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8M12 16.5v4"/></svg>Computer</button>
+</div><div class="msec">Sections</div><button data-go="top"><span class="mn" style="--c:#2c6693">${ic('symbols/ui-menu_grid')}</span><span>All apps</span></button>`+
   SECTIONS.map((s,i)=>`<button data-go="sec${i+1}"><span class="mn" style="--c:${s.c}">${i+1}</span><span>${esc(s.name)}<small>${s.groups?s.groups.reduce((t,g)=>t+g.apps.length,0):s.apps.length} apps</small></span></button>`).join('');
 const closeMenu=()=>{$('bnav').classList.remove('open');$('menuBtn').classList.remove('open');$('menuBtn').setAttribute('aria-expanded','false')};
 $('menuBtn').onclick=e=>{e.stopPropagation();const o=$('bnav').classList.toggle('open');$('menuBtn').classList.toggle('open',o);$('menuBtn').setAttribute('aria-expanded',o)};
 document.addEventListener('click',e=>{if(!$('bnav').contains(e.target))closeMenu()});
-$('bnav').querySelectorAll('button').forEach(b=>b.onclick=()=>{closeMenu();
+$('bnav').querySelectorAll('button[data-go]').forEach(b=>b.onclick=()=>{closeMenu();
   if(b.dataset.go==='top'){window.scrollTo({top:0,behavior:'smooth'});return}
   if($('q').value){$('q').value='';render()}
   const el=$(b.dataset.go);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
 $('q').addEventListener('input',render);
+
+/* ===== views: Auto picks phone, tablet or computer from the screen width ===== */
+let view='auto';try{view=localStorage.getItem('icf_shelf_view')||'auto'}catch(e){}
+function applyView(){
+  const w=innerWidth,v=view!=='auto'?view:(w>=1100?'desktop':w>=720?'tablet':'phone');
+  document.body.classList.remove('v-phone','v-tablet','v-desktop');document.body.classList.add('v-'+v);
+  $('bnav').querySelectorAll('.vw').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
+}
+$('bnav').querySelectorAll('.vw').forEach(b=>b.onclick=e=>{e.stopPropagation();view=b.dataset.view;try{localStorage.setItem('icf_shelf_view',view)}catch(err){}applyView()});
+addEventListener('resize',applyView);applyView();
 
 /* ===== apps open inside the shelf, with their own link (#app01) so the phone back button works ===== */
 const ALL=()=>{let n=0;return SECTIONS.flatMap(s=>(s.groups?s.groups.flatMap(g=>g.apps):s.apps).map(a=>({...a,n:++n,sec:s})))};
